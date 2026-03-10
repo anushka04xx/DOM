@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo List</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'DM Sans', sans-serif; }
+  h1 { font-family: 'Playfair Display', serif; }
+
+  body {
+    background: linear-gradient(135deg, #f3f0ff 0%, #ede9fe 40%, #faf5ff 100%);
+    min-height: 100vh;
+  }
+
+  .card {
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(167,139,250,0.25);
+  }
+
+  .input-glow:focus {
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.35), 0 4px 16px rgba(139,92,246,0.12);
+    outline: none;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+    transition: all 0.25s ease;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(139,92,246,0.38);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .task-item {
+    transition: all 0.22s ease;
+    background: rgba(245,243,255,0.7);
+    border: 1px solid rgba(196,181,253,0.35);
+  }
+  .task-item:hover {
+    background: rgba(237,233,254,0.9);
+    border-color: rgba(167,139,250,0.55);
+    transform: translateX(4px);
+    box-shadow: 0 4px 18px rgba(139,92,246,0.13);
+    cursor: pointer;
+  }
+  .task-item.done {
+    opacity: 0.55;
+    background: rgba(245,243,255,0.4);
+  }
+  .task-item.done .task-text { text-decoration: line-through; color: #a78bfa; }
+
+  .check-circle {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid #c4b5fd;
+    flex-shrink: 0;
+    transition: all 0.22s ease;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+  }
+  .task-item.done .check-circle {
+    background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+    border-color: #8b5cf6;
+  }
+
+  .delete-btn {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    color: #c4b5fd;
+  }
+  .task-item:hover .delete-btn { opacity: 1; }
+  .delete-btn:hover { color: #ef4444 !important; }
+
+  .task-enter {
+    animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .empty-state { animation: pulse 3s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.45; }
+    50%       { opacity: 0.75; }
+  }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c4b5fd; border-radius: 10px; }
+</style>
+</head>
+<body class="flex items-center justify-center p-6">
+
+<div class="w-full max-w-md">
+
+  <!-- Header -->
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4"
+         style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); box-shadow: 0 8px 24px rgba(139,92,246,0.35);">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+      </svg>
+    </div>
+    <h1 class="text-3xl font-semibold text-violet-900 tracking-tight">My Tasks</h1>
+    <p class="text-violet-400 text-sm mt-1 font-light">Stay organised, stay serene</p>
+  </div>
+
+  <!-- Card -->
+  <div class="card rounded-3xl p-6 shadow-2xl" style="box-shadow: 0 20px 60px rgba(139,92,246,0.15), 0 4px 16px rgba(139,92,246,0.08);">
+
+    <!-- Input -->
+    <div class="flex gap-3 mb-6">
+      <input
+        id="taskInput"
+        type="text"
+        placeholder="What needs to be done?"
+        class="input-glow flex-1 px-4 py-3 rounded-2xl text-sm text-violet-900 placeholder-violet-300 bg-violet-50 border border-violet-200 transition-all duration-200 font-light"
+      />
+      <button
+        id="addBtn"
+        class="btn-primary text-white px-5 py-3 rounded-2xl text-sm font-medium shadow-md whitespace-nowrap"
+      >
+        + Add
+      </button>
+    </div>
+
+    <!-- Stats bar -->
+    <div id="statsBar" class="hidden flex items-center justify-between mb-4 px-1">
+      <span id="taskCount" class="text-xs text-violet-400 font-light"></span>
+      <button id="clearDone" class="text-xs text-violet-300 hover:text-violet-500 transition-colors duration-200 font-light">Clear completed</button>
+    </div>
+
+    <!-- List -->
+    <ul id="list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></ul>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state flex flex-col items-center py-8 text-violet-300">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+      </svg>
+      <p class="text-sm font-light">Your list is empty — add a task!</p>
+    </div>
+
+  </div>
+
+  <p class="text-center text-violet-300 text-xs mt-5 font-light">Click a task to mark it complete ✦</p>
+</div>
+
+<script>
+  const input    = document.querySelector("#taskInput")
+  const button   = document.querySelector("#addBtn")
+  const list     = document.querySelector("#list")
+  const empty    = document.querySelector("#emptyState")
+  const statsBar = document.querySelector("#statsBar")
+  const taskCount= document.querySelector("#taskCount")
+  const clearBtn = document.querySelector("#clearDone")
+
+  function updateUI() {
+    const items = list.querySelectorAll("li")
+    const done  = list.querySelectorAll("li.done")
+    if (items.length === 0) {
+      empty.style.display = "flex"
+      statsBar.classList.add("hidden")
+    } else {
+      empty.style.display = "none"
+      statsBar.classList.remove("hidden")
+      taskCount.textContent = `${done.length} of ${items.length} completed`
+    }
+  }
+
+  button.addEventListener("click", addTask)
+  input.addEventListener("keydown", e => { if (e.key === "Enter") addTask() })
+
+  function addTask() {
+    const text = input.value.trim()
+    if (!text) {
+      input.classList.add("border-red-300", "bg-red-50")
+      setTimeout(() => input.classList.remove("border-red-300","bg-red-50"), 600)
+      return
+    }
+
+    const li = document.createElement("li")
+    li.className = "task-item task-enter flex items-center gap-3 px-4 py-3 rounded-2xl select-none"
+
+    li.innerHTML = `
+      <div class="check-circle">
+        <svg class="w-3 h-3 text-white hidden done-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+      <span class="task-text flex-1 text-sm text-violet-800 font-light">${text}</span>
+      <button class="delete-btn text-lg leading-none hover:scale-110 transition-transform" title="Delete">×</button>
+    `
+
+    // Toggle complete
+    li.addEventListener("click", function(e) {
+      if (e.target.closest(".delete-btn")) return
+      li.classList.toggle("done")
+      li.querySelector(".done-check").classList.toggle("hidden")
+      updateUI()
+    })
+
+    // Delete
+    li.querySelector(".delete-btn").addEventListener("click", () => {
+      li.style.animation = "none"
+      li.style.transition = "all 0.25s ease"
+      li.style.opacity = "0"
+      li.style.transform = "translateX(20px)"
+      setTimeout(() => { li.remove(); updateUI() }, 250)
+    })
+
+    list.appendChild(li)
+    input.value = ""
+    updateUI()
+  }
+
+  clearBtn.addEventListener("click", () => {
+    list.querySelectorAll("li.done").forEach(li => li.remove())
+    updateUI()
+  })
+
+  updateUI()
+</script>
+</body>
+</html>
